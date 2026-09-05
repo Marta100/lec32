@@ -1,8 +1,10 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { AuthGuard } from 'src/auth/guards/auth.guard';
+import { IsAdminGuard } from '../auth/guards/isAdmin.guard'; 
+import { CurrentUser } from 'src/decorator/user.decorator';
 
 @Controller('users')
 export class UsersController {
@@ -11,6 +13,12 @@ export class UsersController {
   @Get()
   findAll() {
     return this.usersService.findAll();
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('me')
+  getProfile(@CurrentUser() user: any) {
+    return user;
   }
 
   @Get(':id')
@@ -25,8 +33,13 @@ export class UsersController {
 
   @UseGuards(AuthGuard)
   @Delete()
-  remove(@Req() request) {
-    const userId = request.userId
-    return this.usersService.remove(userId);
+  remove(@CurrentUser() user: any) {
+    return this.usersService.remove(user.id || user._id);
+  }
+
+  @UseGuards(AuthGuard, IsAdminGuard)
+  @Delete(':id')
+  removeOtherUser(@Param('id') id: string) {
+    return this.usersService.remove(id);
   }
 }
